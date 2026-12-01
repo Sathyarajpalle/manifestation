@@ -224,6 +224,10 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
                       'traditional_wheat',
                       'traditional_brass',
                       'traditional_black',
+                      'floral_polaroid',
+                      'botanical_sage',
+                      'scrapbook_rose',
+                      'linen_matte',
                       'rose_gold',
                       'silver',
                       'midnight',
@@ -244,6 +248,10 @@ class _VisionBoardScreenState extends State<VisionBoardScreen> {
                                     'traditional_wheat': 'Gallery · Wheat',
                                     'traditional_brass': 'Gallery · Brass',
                                     'traditional_black': 'Gallery · Black',
+                                    'floral_polaroid': 'Floral Polaroid',
+                                    'botanical_sage': 'Botanical Sage',
+                                    'scrapbook_rose': 'Rose Scrapbook',
+                                    'linen_matte': 'Linen Matte',
                                     'rose_gold': 'Rose gold',
                                     'silver': 'Silver',
                                     'midnight': 'Midnight',
@@ -792,6 +800,22 @@ class _VisionBoardDetailScreenState extends State<_VisionBoardDetailScreen> {
       'film': const Color(0xFF34313B),
       'botanical': const Color(0xFF81977D),
       'lace': const Color(0xFFC7B5D7),
+      'floral_polaroid': const Color(0xFFD8B8B4),
+      'botanical_sage': const Color(0xFF87977F),
+      'scrapbook_rose': const Color(0xFFC89B91),
+      'linen_matte': const Color(0xFFB8A88F),
+    };
+    final artFrame = const {
+      'floral_polaroid',
+      'botanical_sage',
+      'scrapbook_rose',
+      'linen_matte',
+    }.contains(image.frame);
+    final artFrameBackgrounds = <String, Color>{
+      'floral_polaroid': const Color(0xFFFFF8F5),
+      'botanical_sage': const Color(0xFFE7ECE3),
+      'scrapbook_rose': const Color(0xFFF0DDD7),
+      'linen_matte': const Color(0xFFF5F0E7),
     };
     final frameColor = galleryColors[image.frame] ??
         aestheticColors[image.frame] ??
@@ -805,18 +829,25 @@ class _VisionBoardDetailScreenState extends State<_VisionBoardDetailScreen> {
         : image.frame == 'vintage'
             ? 8.0
             : 17.0;
+    final framePadding = image.frame == 'minimal'
+        ? EdgeInsets.zero
+        : EdgeInsets.all(isGallery
+            ? 7
+            : artFrame
+                ? 10
+                : 5);
     return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Container(
-          padding: image.frame == 'minimal'
-              ? EdgeInsets.zero
-              : EdgeInsets.all(isGallery ? 7 : 5),
+          padding: framePadding,
           decoration: BoxDecoration(
               color: isGallery
                   ? frameColor
-                  : image.frame == 'vintage'
-                      ? const Color(0xFFE8DCC8)
-                      : Theme.of(context).colorScheme.surface,
+                  : artFrame
+                      ? artFrameBackgrounds[image.frame]
+                      : image.frame == 'vintage'
+                          ? const Color(0xFFE8DCC8)
+                          : Theme.of(context).colorScheme.surface,
               border: Border.all(
                   color: frameColor,
                   width: isGallery
@@ -849,6 +880,7 @@ class _VisionBoardDetailScreenState extends State<_VisionBoardDetailScreen> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (artFrame) _frameAdornment(image.frame, frameColor),
                         if (File(image.path).existsSync())
                           Container(
                             padding: image.frame == 'polaroid'
@@ -858,16 +890,31 @@ class _VisionBoardDetailScreenState extends State<_VisionBoardDetailScreen> {
                                 ? const Color(0xFFE8DCC8)
                                 : null,
                             child: image.mediaType == 'video'
-                                ? _InlineVisionVideo(path: image.path)
+                                ? _InlineVisionVideo(
+                                    key: ValueKey(image.id),
+                                    path: image.path,
+                                    onOpenFullscreen: (controller, _) async {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              _FullScreenVisionVideo(
+                                            controller: controller,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  )
                                 : GestureDetector(
                                     onTap: () => Navigator.of(context).push(
                                         MaterialPageRoute(
                                             builder: (_) =>
                                                 _FullScreenVisionImage(
                                                     image: image))),
-                                    child: Image.file(File(image.path),
-                                        width: double.infinity,
-                                        fit: BoxFit.cover),
+                                    child: Image.file(
+                                      File(image.path),
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    ),
                                   ),
                           )
                         else
@@ -927,8 +974,78 @@ class _VisionBoardDetailScreenState extends State<_VisionBoardDetailScreen> {
                                   icon: const Icon(Icons.delete_outline_rounded,
                                       size: 18))
                             ]),
+                        if (artFrame)
+                          _frameAdornment(image.frame, frameColor,
+                              bottom: true),
                       ]))),
         ));
+  }
+
+  Widget _frameAdornment(String frame, Color color, {bool bottom = false}) {
+    if (frame == 'scrapbook_rose' && !bottom) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Center(
+          child: Transform.rotate(
+            angle: -.08,
+            child: Container(
+              width: 58,
+              height: 13,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .58),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (frame == 'linen_matte') {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        child: Divider(color: color.withValues(alpha: .45), height: 1),
+      );
+    }
+
+    if (frame == 'scrapbook_rose') {
+      return Padding(
+        padding: const EdgeInsets.only(top: 7, bottom: 3),
+        child: Text(
+          'A MOMENT TO KEEP',
+          style: TextStyle(
+            color: color,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.8,
+          ),
+        ),
+      );
+    }
+
+    final icon = frame == 'botanical_sage'
+        ? Icons.eco_outlined
+        : Icons.local_florist_outlined;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(icon, size: 17, color: color),
+          if (frame == 'floral_polaroid')
+            Text(
+              bottom ? 'A LITTLE MOMENT' : 'GROW WITH INTENTION',
+              style: TextStyle(
+                color: color,
+                fontSize: 8,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+              ),
+            ),
+          Icon(icon, size: 17, color: color),
+        ],
+      ),
+    );
   }
 }
 
@@ -955,8 +1072,15 @@ String _captionFontFamily(String style) {
 }
 
 class _InlineVisionVideo extends StatefulWidget {
-  const _InlineVisionVideo({required this.path});
+  const _InlineVisionVideo({
+    super.key,
+    required this.path,
+    required this.onOpenFullscreen,
+  });
+
   final String path;
+  final Future<void> Function(
+      VideoPlayerController controller, bool initiallyMuted) onOpenFullscreen;
 
   @override
   State<_InlineVisionVideo> createState() => _InlineVisionVideoState();
@@ -981,16 +1105,15 @@ class _InlineVisionVideoState extends State<_InlineVisionVideo> {
     try {
       await controller.initialize();
       await controller.setLooping(_looping);
-      await controller.setVolume(_muted ? 0 : 1);
+      await controller.setVolume(0);
+      await controller.play();
       if (!mounted || !identical(_controller, controller)) {
         await controller.dispose();
         return;
       }
       setState(() => _loading = false);
-    } catch (_) {
-      try {
-        await controller.dispose();
-      } catch (_) {}
+    } catch (error) {
+      await controller.dispose();
       if (!mounted) return;
       if (identical(_controller, controller)) {
         setState(() {
@@ -999,6 +1122,18 @@ class _InlineVisionVideoState extends State<_InlineVisionVideo> {
           _controller = null;
         });
       }
+      debugPrint('Could not initialize vision-board video: $error');
+    }
+  }
+
+  Future<void> _openFullscreen() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    await controller.pause();
+    await widget.onOpenFullscreen(controller, _muted);
+    if (mounted && identical(_controller, controller)) {
+      setState(() => _muted = controller.value.volume == 0);
+      await controller.play();
     }
   }
 
@@ -1040,121 +1175,166 @@ class _InlineVisionVideoState extends State<_InlineVisionVideo> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return Container(
-        height: 170,
-        color: const Color(0xFF292432),
-        child: const Center(
+      return const AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Color(0xFF292432),
+          child: Center(
             child: SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2.4, color: Colors.white))),
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
       );
     }
     if (_failed || _controller == null) {
-      return Container(
-        height: 170,
-        color: const Color(0xFF292432),
-        child: const Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.video_file_outlined, color: Colors.white70, size: 30),
-          SizedBox(height: 7),
-          Text('Could not load this video',
-              style: TextStyle(color: Colors.white70, fontSize: 12)),
-        ])),
+      return const AspectRatio(
+        aspectRatio: 16 / 9,
+        child: ColoredBox(
+          color: Color(0xFF292432),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.video_file_outlined,
+                    color: Colors.white70, size: 30),
+                SizedBox(height: 7),
+                Text(
+                  'Could not load this video',
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     final controller = _controller!;
-    return SizedBox(
-      height: 190,
-      width: double.infinity,
-      child: ColoredBox(
-        color: const Color(0xFF17151D),
-        child: ValueListenableBuilder<VideoPlayerValue>(
-          valueListenable: controller,
-          builder: (context, value, _) => Stack(
-            fit: StackFit.expand,
-            children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _togglePlayback,
-                child: Center(
-                  child: value.isInitialized
-                      ? AspectRatio(
-                          aspectRatio: value.aspectRatio,
-                          child: VideoPlayer(controller))
-                      : const SizedBox.shrink(),
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final aspectRatio = value.aspectRatio > 0 ? value.aspectRatio : 16 / 9;
+        return AspectRatio(
+          aspectRatio: aspectRatio,
+          child: ColoredBox(
+            color: const Color(0xFF17151D),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _togglePlayback,
+                  child: VideoPlayer(controller),
                 ),
-              ),
-              if (!value.isPlaying)
-                Center(
+                if (!value.isPlaying)
+                  Center(
                     child: Material(
-                  color: Colors.black45,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: 'Play video',
-                    onPressed: _togglePlayback,
-                    iconSize: 38,
-                    color: Colors.white,
-                    icon: const Icon(Icons.play_arrow_rounded),
+                      color: Colors.black45,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        tooltip: 'Play video',
+                        onPressed: _togglePlayback,
+                        iconSize: 38,
+                        color: Colors.white,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                      ),
+                    ),
                   ),
-                )),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(5, 14, 5, 3),
-                  decoration: const BoxDecoration(
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Material(
+                    color: Colors.black45,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'Open full screen',
+                      onPressed: _openFullscreen,
+                      color: Colors.white,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.fullscreen_rounded),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(5, 14, 5, 3),
+                    decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black87])),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    VideoProgressIndicator(controller,
-                        allowScrubbing: true,
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        colors: const VideoProgressColors(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black87],
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        VideoProgressIndicator(
+                          controller,
+                          allowScrubbing: true,
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          colors: const VideoProgressColors(
                             playedColor: Color(0xFFE5C5F4),
                             bufferedColor: Colors.white38,
-                            backgroundColor: Colors.white24)),
-                    Row(children: [
-                      IconButton(
-                          visualDensity: VisualDensity.compact,
-                          onPressed: _togglePlayback,
-                          color: Colors.white,
-                          icon: Icon(value.isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded)),
-                      Text(
-                          '${_formatVideoDuration(value.position)} / ${_formatVideoDuration(value.duration)}',
-                          style: const TextStyle(
-                              color: Colors.white, fontSize: 10)),
-                      const Spacer(),
-                      IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: _muted ? 'Unmute' : 'Mute',
-                          onPressed: _toggleMute,
-                          color: Colors.white,
-                          icon: Icon(_muted
-                              ? Icons.volume_off_rounded
-                              : Icons.volume_up_rounded)),
-                      IconButton(
-                          visualDensity: VisualDensity.compact,
-                          tooltip: _looping ? 'Looping on' : 'Looping off',
-                          onPressed: _toggleLoop,
-                          color: _looping
-                              ? const Color(0xFFE5C5F4)
-                              : Colors.white70,
-                          icon: const Icon(Icons.repeat_rounded)),
-                    ]),
-                  ]),
+                            backgroundColor: Colors.white24,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _togglePlayback,
+                              color: Colors.white,
+                              icon: Icon(
+                                value.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                            ),
+                            Text(
+                              '${_formatVideoDuration(value.position)} / ${_formatVideoDuration(value.duration)}',
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 10),
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: _muted ? 'Unmute' : 'Mute',
+                              onPressed: _toggleMute,
+                              color: Colors.white,
+                              icon: Icon(
+                                _muted
+                                    ? Icons.volume_off_rounded
+                                    : Icons.volume_up_rounded,
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: _looping ? 'Looping on' : 'Looping off',
+                              onPressed: _toggleLoop,
+                              color: _looping
+                                  ? const Color(0xFFE5C5F4)
+                                  : Colors.white70,
+                              icon: const Icon(Icons.repeat_rounded),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1181,51 +1361,112 @@ class _FullScreenVisionImage extends StatelessWidget {
 }
 
 class _FullScreenVisionVideo extends StatefulWidget {
-  const _FullScreenVisionVideo({required this.path});
-  final String path;
+  const _FullScreenVisionVideo({
+    required this.controller,
+  });
+
+  final VideoPlayerController controller;
+
   @override
   State<_FullScreenVisionVideo> createState() => _FullScreenVisionVideoState();
 }
 
 class _FullScreenVisionVideoState extends State<_FullScreenVisionVideo> {
-  late final VideoPlayerController _controller;
-  @override
-  void initState() {
-    super.initState();
-    _controller = VideoPlayerController.file(File(widget.path))
-      ..initialize().then((_) {
-        if (mounted) setState(() {});
-      });
+  bool get _muted => widget.controller.value.volume == 0;
+
+  Future<void> _togglePlayback() async {
+    if (widget.controller.value.isPlaying) {
+      await widget.controller.pause();
+    } else {
+      await widget.controller.play();
+    }
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Future<void> _toggleMute() async {
+    await widget.controller.setVolume(_muted ? 1 : 0);
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Colors.black,
-      appBar:
-          AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-      body: Center(
-          child: _controller.value.isInitialized
-              ? AspectRatio(
-                  aspectRatio: _controller.value.aspectRatio,
-                  child: Stack(alignment: Alignment.center, children: [
-                    VideoPlayer(_controller),
-                    IconButton(
-                        iconSize: 58,
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: widget.controller,
+            builder: (context, value, _) => AspectRatio(
+              aspectRatio: value.aspectRatio,
+              child: Stack(
+                fit: StackFit.expand,
+                alignment: Alignment.center,
+                children: [
+                  VideoPlayer(widget.controller),
+                  if (!value.isPlaying)
+                    Center(
+                      child: IconButton(
+                        iconSize: 64,
                         color: Colors.white,
-                        onPressed: () {
-                          setState(() => _controller.value.isPlaying
-                              ? _controller.pause()
-                              : _controller.play());
-                        },
-                        icon: Icon(_controller.value.isPlaying
-                            ? Icons.pause_circle
-                            : Icons.play_circle))
-                  ]))
-              : const CircularProgressIndicator()));
+                        onPressed: _togglePlayback,
+                        icon: const Icon(Icons.play_circle_rounded),
+                      ),
+                    ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 4),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              tooltip: value.isPlaying ? 'Pause' : 'Play',
+                              onPressed: _togglePlayback,
+                              color: Colors.white,
+                              icon: Icon(
+                                value.isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                            ),
+                            Expanded(
+                              child: VideoProgressIndicator(
+                                widget.controller,
+                                allowScrubbing: true,
+                                colors: const VideoProgressColors(
+                                  playedColor: Color(0xFFE5C5F4),
+                                  bufferedColor: Colors.white38,
+                                  backgroundColor: Colors.white24,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: _muted ? 'Unmute' : 'Mute',
+                              onPressed: _toggleMute,
+                              color: Colors.white,
+                              icon: Icon(
+                                _muted
+                                    ? Icons.volume_off_rounded
+                                    : Icons.volume_up_rounded,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }

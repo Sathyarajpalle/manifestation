@@ -117,7 +117,7 @@ This update builds on the existing Phase 1 and Phase 2 project rather than repla
 - A private, local-only profile with editable display name, profile photo, short bio, personal intention, and local affirmation/vision-board counts.
 - Vision-board collections and individual boards offer only **Grid 2** (default) or **Scroll**; Grid 3 is not included.
 - Traditional gallery frame styling inspired by West Elm Traditional Gallery Frames: walnut (default), wheat, brass and black finishes, with a layered mat effect.
-- Per-image frame choices (traditional gallery finishes, rounded, Polaroid, vintage, minimal, botanical, film and lace).
+- Per-image frame choices (traditional gallery finishes, rounded, Polaroid, vintage, minimal, botanical, floral Polaroid, rose scrapbook, linen matte, film and lace); photos and videos scale proportionally within their frames, and videos autoplay muted with looping controls.
 - Caption styles (serif, handwritten, modern, elegant), adjustable text size, bold toggle, and caption colour choices.
 - Tap an image to open an immersive full-screen viewer with pinch zoom.
 - Existing Phase 2 notification scheduling, exact-alarm handling, reboot recovery, and final-notification Finish-only action are preserved.
